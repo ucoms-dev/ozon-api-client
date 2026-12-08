@@ -2153,6 +2153,8 @@ type GetLabelingResult struct {
 }
 
 // Method for getting labeling after using the /v1/posting/fbs/package-label/create method
+//
+// Deprecated: Ozon switched off /v1/posting/fbs/package-label/get on 2 November 2026. Use GetPackageLabelV2.
 func (c FBS) GetLabeling(ctx context.Context, params *GetLabelingParams) (*GetLabelingResponse, error) {
 	url := "/v1/posting/fbs/package-label/get"
 
@@ -2239,6 +2241,8 @@ type CreateTaskForGeneratingLabelTask struct {
 // Method for creating a task for asynchronous labeling generation.
 //
 // To get labels created as a result of the method, use the /v1/posting/fbs/package-label/get method
+//
+// Deprecated: Ozon switched off /v2/posting/fbs/package-label/create on 2 November 2026. Use CreatePackageLabelTaskV3.
 func (c FBS) CreateTaskForGeneratingLabel(ctx context.Context, params *CreateTaskForGeneratingLabelParams) (*CreateTaskForGeneratingLabelResponse, error) {
 	url := "/v2/posting/fbs/package-label/create"
 
@@ -3667,6 +3671,9 @@ type SetShippingDateResponse struct {
 	Result bool `json:"result"`
 }
 
+// SetShippingDate calls the deprecated Ozon route.
+//
+// Deprecated: Ozon switches off /v1/posting/cutoff/set on 20 December 2026 and names no replacement.
 func (c FBS) SetShippingDate(ctx context.Context, params *SetShippingDateParams) (*SetShippingDateResponse, error) {
 	url := "/v1/posting/cutoff/set"
 
@@ -3896,6 +3903,87 @@ func (c FBS) UpdateProductsData(ctx context.Context, params *UpdateProductsDataP
 	url := "/v1/fbs/posting/product/exemplar/update"
 
 	resp := &UpdateProductsDataResponse{}
+
+	response, err := c.client.Request(ctx, http.MethodPost, url, params, resp, nil)
+	if err != nil {
+		return nil, err
+	}
+	response.CopyCommonResponse(&resp.CommonResponse)
+
+	return resp, nil
+}
+
+type CreatePackageLabelTaskV3Params struct {
+	// Shipment numbers in the "awaiting_deliver" status
+	PostingNumbers []string `json:"posting_numbers"`
+}
+
+type CreatePackageLabelTaskV3Response struct {
+	core.CommonResponse
+
+	Tasks []CreatePackageLabelTaskV3Task `json:"tasks"`
+}
+
+type CreatePackageLabelTaskV3Task struct {
+	// Task identifier for GetPackageLabelV2
+	TaskId int64 `json:"task_id"`
+
+	// Label type
+	TaskType string `json:"task_type"`
+}
+
+// CreatePackageLabelTaskV3 creates tasks to generate labels asynchronously.
+// Request the labels 45–60 seconds after packing. Replaces CreateTaskForGeneratingLabel.
+func (c FBS) CreatePackageLabelTaskV3(ctx context.Context, params *CreatePackageLabelTaskV3Params) (*CreatePackageLabelTaskV3Response, error) {
+	url := "/v3/posting/fbs/package-label/create"
+
+	resp := &CreatePackageLabelTaskV3Response{}
+
+	response, err := c.client.Request(ctx, http.MethodPost, url, params, resp, nil)
+	if err != nil {
+		return nil, err
+	}
+	response.CopyCommonResponse(&resp.CommonResponse)
+
+	return resp, nil
+}
+
+type GetPackageLabelV2Params struct {
+	// Task identifier from CreatePackageLabelTaskV3
+	TaskId int64 `json:"task_id"`
+}
+
+type GetPackageLabelV2Response struct {
+	core.CommonResponse
+
+	Error   GetPackageLabelV2Error  `json:"error"`
+	FileURL string                  `json:"file_url"`
+	Status  GetPackageLabelV2Status `json:"status"`
+}
+
+type GetPackageLabelV2Error struct {
+	Code    string `json:"code"`
+	Message string `json:"message"`
+}
+
+type GetPackageLabelV2Status struct {
+	Code                 string                       `json:"code"`
+	PostingsCount        int32                        `json:"postings_count"`
+	PrintedPostingsCount int32                        `json:"printed_postings_count"`
+	UnprintedPostings    []GetPackageLabelV2Unprinted `json:"unprinted_postings"`
+}
+
+type GetPackageLabelV2Unprinted struct {
+	Message       string `json:"message"`
+	PostingNumber string `json:"posting_number"`
+}
+
+// GetPackageLabelV2 returns the label file of a CreatePackageLabelTaskV3 task.
+// Replaces GetLabeling.
+func (c FBS) GetPackageLabelV2(ctx context.Context, params *GetPackageLabelV2Params) (*GetPackageLabelV2Response, error) {
+	url := "/v2/posting/fbs/package-label/get"
+
+	resp := &GetPackageLabelV2Response{}
 
 	response, err := c.client.Request(ctx, http.MethodPost, url, params, resp, nil)
 	if err != nil {

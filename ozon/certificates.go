@@ -525,6 +525,8 @@ type ListProductsForCertificateResult struct {
 }
 
 // A method for getting a list of possible statuses of products when binding them to a certificate
+//
+// Deprecated: Ozon switches off /v1/product/certificate/products/list on 12 December 2026. Use ListProductsForCertificateV2, which pages by SKU and returns no product IDs.
 func (c Certificates) ListProductsForCertificate(ctx context.Context, params *ListProductsForCertificateParams) (*ListProductsForCertificateResponse, error) {
 	url := "/v1/product/certificate/products/list"
 
@@ -683,6 +685,69 @@ func (c Certificates) AddForProducts(ctx context.Context, params *AddCertificate
 	response, err := c.client.Request(ctx, http.MethodPost, url, nil, resp, map[string]string{
 		"Content-Type": "multipart/form-data",
 	})
+	if err != nil {
+		return nil, err
+	}
+	response.CopyCommonResponse(&resp.CommonResponse)
+
+	return resp, nil
+}
+
+type ListProductsForCertificateV2Params struct {
+	// Certificate identifier from /v1/product/certificate/list
+	CertificateId int32 `json:"certificate_id"`
+
+	// Optional filter
+	Filter *ListProductsForCertificateV2Filter `json:"filter,omitempty"`
+
+	// SKU of the last product on the previous page. Leave empty for the first page
+	LastId int64 `json:"last_id,omitempty"`
+
+	// Number of products in the response, from 1 to 1000
+	Limit int64 `json:"limit"`
+}
+
+type ListProductsForCertificateV2Filter struct {
+	// Product check status when binding to a certificate:
+	// awaiting_verification, approved, declined or background_check
+	Status string `json:"status,omitempty"`
+}
+
+type ListProductsForCertificateV2Response struct {
+	core.CommonResponse
+
+	// Products bound to the certificate
+	Products []ListProductsForCertificateV2Product `json:"products"`
+
+	// Total number of products bound to the certificate
+	Total int64 `json:"total"`
+}
+
+type ListProductsForCertificateV2Product struct {
+	// Product image
+	Image string `json:"image"`
+
+	// Product name
+	Name string `json:"name"`
+
+	// Product identifier in the seller's system
+	OfferId string `json:"offer_id"`
+
+	// Product identifier in the Ozon system. Pass the last one as LastId for the next page
+	SKU int64 `json:"sku"`
+
+	// Product check status when binding to a certificate
+	Status string `json:"status"`
+}
+
+// ListProductsForCertificateV2 returns products bound to a certificate.
+// Pages by SKU; the response has no product IDs.
+func (c Certificates) ListProductsForCertificateV2(ctx context.Context, params *ListProductsForCertificateV2Params) (*ListProductsForCertificateV2Response, error) {
+	url := "/v2/product/certificate/products/list"
+
+	resp := &ListProductsForCertificateV2Response{}
+
+	response, err := c.client.Request(ctx, http.MethodPost, url, params, resp, nil)
 	if err != nil {
 		return nil, err
 	}

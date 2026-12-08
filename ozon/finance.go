@@ -150,7 +150,9 @@ type ReturnCommission struct {
 
 // Returns information on products sold and returned within a month. Canceled or non-purchased products are not included.
 //
-// Report is returned no later than the 5th day of the next month
+// # Report is returned no later than the 5th day of the next month
+//
+// Deprecated: Ozon switches off /v2/finance/realization on 17 January 2027. Use ListRealizationReports, CreateRealizationReportByNumber and Reports().GetReportDetails.
 func (c Finance) ReportOnSoldProducts(ctx context.Context, params *ReportOnSoldProductsParams) (*ReportOnSoldProductsResponse, error) {
 	url := "/v2/finance/realization"
 
@@ -444,6 +446,150 @@ func (c Finance) SalesToLegalEntities(ctx context.Context, params *GetReportPara
 	url := "/v1/finance/mutual-settlement"
 
 	resp := &ReportResponse{}
+
+	response, err := c.client.Request(ctx, http.MethodPost, url, params, resp, nil)
+	if err != nil {
+		return nil, err
+	}
+	response.CopyCommonResponse(&resp.CommonResponse)
+
+	return resp, nil
+}
+
+type FinanceBalanceParams struct {
+	DateFrom time.Time `json:"date_from"`
+	DateTo   time.Time `json:"date_to"`
+}
+
+type FinanceMoney struct {
+	CurrencyCode string  `json:"currency_code"`
+	Value        float64 `json:"value"`
+}
+
+type FinanceBalanceResponse struct {
+	core.CommonResponse
+
+	Cashflows FinanceBalanceCashflows `json:"cashflows"`
+	Total     FinanceBalanceTotal     `json:"total"`
+}
+
+type FinanceBalanceCashflows struct {
+	Returns  FinanceBalanceFlow      `json:"returns"`
+	Sales    FinanceBalanceFlow      `json:"sales"`
+	Services []FinanceBalanceService `json:"services"`
+}
+
+type FinanceBalanceFlow struct {
+	Amount        FinanceMoney                `json:"amount"`
+	AmountDetails FinanceBalanceAmountDetails `json:"amount_details"`
+	Fee           FinanceMoney                `json:"fee"`
+}
+
+type FinanceBalanceAmountDetails struct {
+	PartnerPrograms    FinanceMoney `json:"partner_programs"`
+	PointsForDiscounts string       `json:"points_for_discounts"`
+	Revenue            FinanceMoney `json:"revenue"`
+}
+
+type FinanceBalanceService struct {
+	Amount FinanceMoney `json:"amount"`
+	Name   string       `json:"name"`
+}
+
+type FinanceBalanceTotal struct {
+	Accrued        FinanceMoney   `json:"accrued"`
+	ClosingBalance FinanceMoney   `json:"closing_balance"`
+	OpeningBalance FinanceMoney   `json:"opening_balance"`
+	Payments       []FinanceMoney `json:"payments"`
+}
+
+// Balance returns the "Finance → Balance" section of the seller account.
+// It replaces Reports().GetFinancial.
+func (c Finance) Balance(ctx context.Context, params *FinanceBalanceParams) (*FinanceBalanceResponse, error) {
+	url := "/v1/finance/balance"
+
+	resp := &FinanceBalanceResponse{}
+
+	response, err := c.client.Request(ctx, http.MethodPost, url, params, resp, nil)
+	if err != nil {
+		return nil, err
+	}
+	response.CopyCommonResponse(&resp.CommonResponse)
+
+	return resp, nil
+}
+
+type ListRealizationReportsParams struct {
+	// Start of the reporting period
+	From string `json:"from"`
+
+	// End of the reporting period, at most 31 days after From
+	To string `json:"to"`
+}
+
+type ListRealizationReportsResponse struct {
+	core.CommonResponse
+
+	Reports []RealizationReportNumber `json:"reports"`
+}
+
+type RealizationReportNumber struct {
+	From   string `json:"from"`
+	Number string `json:"number"`
+	To     string `json:"to"`
+}
+
+// ListRealizationReports returns the numbers of sales (realization) reports.
+// Together with CreateRealizationReportByNumber and Reports().GetReportDetails
+// it replaces ReportOnSoldProducts.
+func (c Finance) ListRealizationReports(ctx context.Context, params *ListRealizationReportsParams) (*ListRealizationReportsResponse, error) {
+	url := "/v1/report/finance/realization/list"
+
+	resp := &ListRealizationReportsResponse{}
+
+	response, err := c.client.Request(ctx, http.MethodPost, url, params, resp, nil)
+	if err != nil {
+		return nil, err
+	}
+	response.CopyCommonResponse(&resp.CommonResponse)
+
+	return resp, nil
+}
+
+type CreateRealizationReportByNumberParams struct {
+	// Report number from ListRealizationReports
+	Number string `json:"number"`
+}
+
+type CreateRealizationReportByNumberResponse struct {
+	core.CommonResponse
+
+	// Report code for /v1/report/info
+	Code string `json:"code"`
+}
+
+// CreateRealizationReportByNumber starts generation of a sales report by its number.
+// Fetch the file with the returned code through /v1/report/info.
+func (c Finance) CreateRealizationReportByNumber(ctx context.Context, params *CreateRealizationReportByNumberParams) (*CreateRealizationReportByNumberResponse, error) {
+	url := "/v1/report/finance/realization/number/create"
+
+	resp := &CreateRealizationReportByNumberResponse{}
+
+	response, err := c.client.Request(ctx, http.MethodPost, url, params, resp, nil)
+	if err != nil {
+		return nil, err
+	}
+	response.CopyCommonResponse(&resp.CommonResponse)
+
+	return resp, nil
+}
+
+// CreatePostingRealizationReportByNumber starts generation of a per-posting sales report by its number.
+// Fetch the file with the returned code through /v1/report/info.
+func (c Finance) CreatePostingRealizationReportByNumber(ctx context.Context, params *CreateRealizationReportByNumberParams) (*CreateRealizationReportByNumberResponse, error) {
+	url := "/v1/report/finance/realization/number/posting/create"
+
+	resp := &CreateRealizationReportByNumberResponse{}
 
 	response, err := c.client.Request(ctx, http.MethodPost, url, params, resp, nil)
 	if err != nil {

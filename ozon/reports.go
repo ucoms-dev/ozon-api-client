@@ -386,6 +386,8 @@ type GetFinancialResultResultDetailOthersItem struct {
 }
 
 // Returns information about a created report by its identifier
+//
+// Deprecated: Ozon switches off /v1/finance/cash-flow-statement/list on 3 February 2027. Use Finance().Balance.
 func (c Reports) GetFinancial(ctx context.Context, params *GetFinancialReportParams) (*GetFinancialReportResponse, error) {
 	url := "/v1/finance/cash-flow-statement/list"
 

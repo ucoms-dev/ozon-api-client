@@ -203,6 +203,8 @@ type GetStocksOnWarehousesResultRow struct {
 }
 
 // Method for getting a report on leftover stocks and products movement at Ozon warehouses
+//
+// Deprecated: Ozon switches off /v2/analytics/stock_on_warehouses on 28 December 2026. Use Stocks.
 func (c Analytics) GetStocksOnWarehouses(ctx context.Context, params *GetStocksOnWarehousesParams) (*GetStocksOnWarehousesResponse, error) {
 	url := "/v2/analytics/stock_on_warehouses"
 
@@ -439,6 +441,99 @@ func (c Analytics) GetProductQueries(ctx context.Context, params *GetProductQuer
 	url := "/v1/analytics/product-queries"
 
 	resp := &GetProductQueriesResponse{}
+
+	response, err := c.client.Request(ctx, http.MethodPost, url, params, resp, nil)
+	if err != nil {
+		return nil, err
+	}
+	response.CopyCommonResponse(&resp.CommonResponse)
+
+	return resp, nil
+}
+
+type AnalyticsStocksParams struct {
+	// Cluster identifiers. Use either ClusterIds or MacrolocalClusterIds
+	ClusterIds []string `json:"cluster_ids,omitempty"`
+
+	// Product tags: ITEM_ATTRIBUTE_NONE, ECONOM, NOVEL, DISCOUNT, FBS_RETURN, SUPER, MARKABLE
+	ItemTags []string `json:"item_tags,omitempty"`
+
+	// Macrolocal cluster identifiers
+	MacrolocalClusterIds []string `json:"macrolocal_cluster_ids,omitempty"`
+
+	// Placement zones
+	PlacementZone []string `json:"placement_zone,omitempty"`
+
+	// Product SKUs, required
+	SKUs []string `json:"skus"`
+
+	// Turnover grades
+	TurnoverGrades []string `json:"turnover_grades,omitempty"`
+
+	// Only stocks without marking
+	UnmarkedStocksOnly bool `json:"unmarked_stocks_only,omitempty"`
+
+	// Warehouse identifiers
+	WarehouseIds []string `json:"warehouse_ids,omitempty"`
+}
+
+type AnalyticsStocksResponse struct {
+	core.CommonResponse
+
+	Items []AnalyticsStocksItem `json:"items"`
+}
+
+type AnalyticsStocksItem struct {
+	// Average daily sales
+	ADS float64 `json:"ads"`
+
+	// Average daily sales in the cluster
+	ADSCluster float64 `json:"ads_cluster"`
+
+	AvailableStockCount           int32    `json:"available_stock_count"`
+	ClusterId                     int64    `json:"cluster_id"`
+	ClusterName                   string   `json:"cluster_name"`
+	DaysWithoutSales              int32    `json:"days_without_sales"`
+	DaysWithoutSalesCluster       int32    `json:"days_without_sales_cluster"`
+	ExcessStockCount              int32    `json:"excess_stock_count"`
+	ExpiringStockCount            int32    `json:"expiring_stock_count"`
+	IDC                           float64  `json:"idc"`
+	IDCCluster                    float64  `json:"idc_cluster"`
+	InboundReplenishment          int32    `json:"inbound_replenishment"`
+	ItemTags                      []string `json:"item_tags"`
+	MacrolocalClusterId           int64    `json:"macrolocal_cluster_id"`
+	Name                          string   `json:"name"`
+	OfferId                       string   `json:"offer_id"`
+	OtherStockCount               int32    `json:"other_stock_count"`
+	OutboundPendingDelivery       int32    `json:"outbound_pending_delivery"`
+	OutboundReturnsPicking        int32    `json:"outbound_returns_picking"`
+	OutboundReturnsReadyToShip    int32    `json:"outbound_returns_ready_to_ship"`
+	OutboundReturnsReturnToSeller int32    `json:"outbound_returns_return_to_seller"`
+	PlacementZone                 []string `json:"placement_zone"`
+	RequestedStockCount           int32    `json:"requested_stock_count"`
+	ReturnFromCustomerStockCount  int32    `json:"return_from_customer_stock_count"`
+	ReturnToSellerStockCount      int32    `json:"return_to_seller_stock_count"`
+	SKU                           int64    `json:"sku"`
+	StockDefectStockCount         int32    `json:"stock_defect_stock_count"`
+	StockNotBeingSold             int32    `json:"stock_not_being_sold"`
+	TransitDefectStockCount       int32    `json:"transit_defect_stock_count"`
+	TransitStockCount             int32    `json:"transit_stock_count"`
+	TurnoverGrade                 string   `json:"turnover_grade"`
+	TurnoverGradeCluster          string   `json:"turnover_grade_cluster"`
+	ValidStockCount               int32    `json:"valid_stock_count"`
+	WaitingDocsStockCount         int32    `json:"waiting_docs_stock_count"`
+	WaitingDocsToExportStockCount int32    `json:"waiting_docs_to_export_stock_count"`
+	WarehouseId                   int64    `json:"warehouse_id"`
+	WarehouseName                 string   `json:"warehouse_name"`
+}
+
+// Stocks returns real-time stock analytics on Ozon warehouses,
+// the "FBO → Stock management" section of the seller account.
+// It replaces GetStocksOnWarehouses.
+func (c Analytics) Stocks(ctx context.Context, params *AnalyticsStocksParams) (*AnalyticsStocksResponse, error) {
+	url := "/v1/analytics/stocks"
+
+	resp := &AnalyticsStocksResponse{}
 
 	response, err := c.client.Request(ctx, http.MethodPost, url, params, resp, nil)
 	if err != nil {
