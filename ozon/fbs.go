@@ -108,6 +108,10 @@ type ListUnprocessedShipmentsResult struct {
 }
 
 type FBSPosting struct {
+	// ScanIt barcode printed on the posting label, for example "ii30525117479".
+	// Returned by /v4/posting/fbs/list and /v4/posting/fbs/unfulfilled/list.
+	Scanit string `json:"scanit,omitempty"`
+
 	// Recipient details
 	Addressee FBSPostingAddressee `json:"addressee"`
 
@@ -1464,6 +1468,9 @@ type GetShipmentDataByIdentifierResponse struct {
 }
 
 type GetShipmentDataByIdentifierResult struct {
+	// ScanIt barcode printed on the posting label
+	Scanit string `json:"scanit,omitempty"`
+
 	// Additional Data Key-Value
 	AdditionalData []GetShipmentDataByIdentifierResultAdditionalData `json:"additional_data"`
 
@@ -3127,6 +3134,12 @@ type ListShipmentInCertificateResponse struct {
 }
 
 type ListShipmentInCertificateResult struct {
+	// ScanIt barcode from the label
+	Scanit string `json:"scanit,omitempty"`
+
+	// true if the posting requires Belarus traceability attributes
+	IsBLRTraceable bool `json:"is_blr_traceable"`
+
 	// Certificate identifier
 	Id int64 `json:"id"`
 
